@@ -1,0 +1,36 @@
+package web
+
+import (
+	"log"
+	"net/http"
+
+	"github.com/pmakin/ddnet-map-server/store"
+)
+
+type Server struct {
+	storage *store.HashStorage
+}
+
+func NewServer(storage *store.HashStorage) *Server {
+	return &Server{
+		storage: storage,
+	}
+}
+
+func (server *Server) HandleMapRequest(response http.ResponseWriter, request *http.Request) {
+	mapHash := request.PathValue("map")
+	log.Printf("New map request: %s", mapHash)
+
+	if mapHash == "" {
+		http.Error(response, "Missing hash parameter", http.StatusBadRequest)
+		return
+	}
+
+	filePath, exists := server.storage.Get(mapHash)
+	if !exists {
+		http.NotFound(response, request)
+		return
+	}
+
+	http.ServeFile(response, request, filePath)
+}
