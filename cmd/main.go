@@ -8,8 +8,8 @@ import (
 	"os"
 
 	"github.com/pmakin/ddnet-map-server/internal/indexer"
-	hash "github.com/pmakin/ddnet-map-server/internal/storage"
-	"github.com/pmakin/ddnet-map-server/internal/web"
+	"github.com/pmakin/ddnet-map-server/internal/server"
+	"github.com/pmakin/ddnet-map-server/internal/storage"
 )
 
 type Config struct {
@@ -42,17 +42,17 @@ func loadConfig() *Config {
 func main() {
 	config := loadConfig()
 
-	storage := hash.New()
-	index := indexer.New(config.TargetDir, storage)
+	index := storage.New()
+	indexBuilder := indexer.New(config.TargetDir, index)
 
 	//go func() {
-	if err := index.BuildIndex(); err != nil {
+	if err := indexBuilder.BuildIndex(); err != nil {
 		log.Fatalf("Failed to build index: %s", err.Error())
 		return
 	}
 	//}()
 
-	webServer := web.NewServer(storage)
+	webServer := server.New(index)
 	http.HandleFunc("/map/{map}", webServer.HandleMapRequest)
 
 	log.Printf("Server starting on :%s...", config.Port)

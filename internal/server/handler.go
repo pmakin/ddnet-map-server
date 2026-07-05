@@ -1,4 +1,4 @@
-package web
+package server
 
 import (
 	"log"
@@ -11,7 +11,7 @@ type Server struct {
 	storage *storage.HashStorage
 }
 
-func NewServer(storage *storage.HashStorage) *Server {
+func New(storage *storage.HashStorage) *Server {
 	return &Server{
 		storage: storage,
 	}
