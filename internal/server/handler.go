@@ -3,30 +3,54 @@ package server
 import (
 	"log"
 	"net/http"
+	"regexp"
 
 	"github.com/pmakin/ddnet-map-server/internal/storage"
 )
 
 type Server struct {
-	storage *storage.HashStorage
+	storage    *storage.HashStorage
+	urlPattern *regexp.Regexp
 }
 
-func New(storage *storage.HashStorage) *Server {
+func New(storage *storage.HashStorage, pattern string) *Server {
 	return &Server{
-		storage: storage,
+		storage:    storage,
+		urlPattern: regexp.MustCompile(pattern),
 	}
 }
 
 func (server *Server) HandleMapRequest(response http.ResponseWriter, request *http.Request) {
-	mapHash := request.PathValue("map")
-	log.Printf("New map request: %s", mapHash)
-
-	if mapHash == "" {
-		http.Error(response, "Missing hash parameter", http.StatusBadRequest)
+	matches := server.urlPattern.FindStringSubmatch(request.URL.Path)
+	if matches == nil {
+		http.Error(response, "Invalid URL format", http.StatusBadRequest)
 		return
 	}
 
-	filePath, exists := server.storage.GetByHash(mapHash)
+	params := make(map[string]string)
+	for i, name := range server.urlPattern.SubexpNames() {
+		if i != 0 && name != "" {
+			params[name] = matches[i]
+		}
+	}
+
+	mapHash := params["hash"]
+	mapName := params["name"]
+
+	log.Printf("New map request: %s (%s)", mapName, mapHash)
+
+	var filePath string
+	var exists bool
+
+	if mapHash != "" {
+		filePath, exists = server.storage.GetByHash(mapHash)
+	} else if mapName != "" {
+		filePath, exists = server.storage.GetByName(mapName)
+	} else {
+		http.Error(response, "Missing map identifier (name/hash)", http.StatusBadRequest)
+		return
+	}
+
 	if !exists {
 		http.NotFound(response, request)
 		return

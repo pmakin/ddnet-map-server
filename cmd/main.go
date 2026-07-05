@@ -13,8 +13,9 @@ import (
 )
 
 type Config struct {
-	Port      string
-	TargetDir string
+	Port       string
+	TargetDir  string
+	UrlPattern string
 }
 
 func loadConfig() *Config {
@@ -28,14 +29,21 @@ func loadConfig() *Config {
 		defaultDir = "./maps"
 	}
 
+	defaultPattern := os.Getenv("MAP_SERVER_PATTERN")
+	if defaultPattern == "" {
+		defaultPattern = "^/(?P<name>.*)_(?P<hash>[a-f0-9]{64}).map$"
+	}
+
 	portFlag := flag.String("port", defaultPort, "Port to run the HTTP server on")
 	dirFlag := flag.String("dir", defaultDir, "Directory containing the map files")
+	patternFlag := flag.String("pattern", defaultPattern, "RegEx string describing url path")
 
 	flag.Parse()
 
 	return &Config{
-		Port:      *portFlag,
-		TargetDir: *dirFlag,
+		Port:       *portFlag,
+		TargetDir:  *dirFlag,
+		UrlPattern: *patternFlag,
 	}
 }
 
@@ -52,7 +60,7 @@ func main() {
 	}
 	//}()
 
-	webServer := server.New(index)
+	webServer := server.New(index, config.UrlPattern)
 	http.HandleFunc("/map/{map}", webServer.HandleMapRequest)
 
 	log.Printf("Server starting on :%s...", config.Port)
