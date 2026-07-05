@@ -48,9 +48,10 @@ func (indexer *Indexer) BuildIndex() error {
 		hash := fmt.Sprintf("%x", sha256.Sum256(file))
 
 		indexer.storage.Set(name, hash, path)
-		log.Printf("Indexed: %s (%s) -> %s", path, name, hash)
+		//log.Printf("Indexed: %s (%s) -> %s", path, name, hash)
 		return nil
 	})
+	log.Printf("Indexed %d maps", indexer.storage.Size())
 
 	return err
 }

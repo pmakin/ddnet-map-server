@@ -46,3 +46,10 @@ func (storage *HashStorage) Set(name, hash, path string) {
 	// If we have multiple maps with same name, this will overwrite them, which is kinda fine for name-only lookup?
 	storage.byName[name] = path
 }
+
+func (storage *HashStorage) Size() int {
+	storage.mu.Lock()
+	defer storage.mu.Unlock()
+
+	return len(storage.byHash)
+}
