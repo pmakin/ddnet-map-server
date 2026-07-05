@@ -61,7 +61,7 @@ func main() {
 	//}()
 
 	webServer := server.New(index, config.UrlPattern)
-	http.HandleFunc("/map/{map}", webServer.HandleMapRequest)
+	http.HandleFunc("/", webServer.HandleMapRequest)
 
 	log.Printf("Server starting on :%s...", config.Port)
 
