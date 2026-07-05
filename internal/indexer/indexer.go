@@ -35,14 +35,20 @@ func (indexer *Indexer) BuildIndex() error {
 			return nil
 		}
 
+		if filepath.Ext(path) != ".map" {
+			return nil
+		}
+
 		file, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
 
+		name := entry.Name()[:len(entry.Name())-4]
 		hash := fmt.Sprintf("%x", sha256.Sum256(file))
-		indexer.storage.Set(hash, path)
-		log.Printf("Indexed: %s -> %s", path, hash)
+
+		indexer.storage.Set(name, hash, path)
+		log.Printf("Indexed: %s (%s) -> %s", path, name, hash)
 		return nil
 	})
 

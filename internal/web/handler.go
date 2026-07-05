@@ -26,7 +26,7 @@ func (server *Server) HandleMapRequest(response http.ResponseWriter, request *ht
 		return
 	}
 
-	filePath, exists := server.storage.Get(mapHash)
+	filePath, exists := server.storage.Get(mapHash, storage.Hash)
 	if !exists {
 		http.NotFound(response, request)
 		return
