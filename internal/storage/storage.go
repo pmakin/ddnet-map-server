@@ -18,27 +18,21 @@ func New() *HashStorage {
 	}
 }
 
-type LookupType int
-
-const (
-	Hash LookupType = iota
-	Name
-)
-
-func (storage *HashStorage) Get(value string, lookup LookupType) (string, bool) {
+func (storage *HashStorage) GetByHash(hash string) (string, bool) {
 	storage.mu.RLock()
 	defer storage.mu.RUnlock()
 
-	var elem string
-	var ok bool
-
-	if lookup == Hash {
-		elem, ok = storage.byHash[value]
-	} else if lookup == Name {
-		elem, ok = storage.byName[value]
+	if elem, ok := storage.byHash[hash]; ok {
+		return elem, true
 	}
+	return "", false
+}
 
-	if ok {
+func (storage *HashStorage) GetByName(name string) (string, bool) {
+	storage.mu.RLock()
+	defer storage.mu.RUnlock()
+
+	if elem, ok := storage.byName[name]; ok {
 		return elem, true
 	}
 	return "", false
