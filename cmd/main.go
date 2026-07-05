@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/pmakin/ddnet-map-server/indexer"
-	"github.com/pmakin/ddnet-map-server/store"
-	"github.com/pmakin/ddnet-map-server/web"
+	"github.com/pmakin/ddnet-map-server/internal/indexer"
+	hash "github.com/pmakin/ddnet-map-server/internal/storage"
+	"github.com/pmakin/ddnet-map-server/internal/web"
 )
 
 type Config struct {
@@ -42,7 +42,7 @@ func loadConfig() *Config {
 func main() {
 	config := loadConfig()
 
-	storage := store.New()
+	storage := hash.New()
 	index := indexer.New(config.TargetDir, storage)
 
 	//go func() {

@@ -8,15 +8,15 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/pmakin/ddnet-map-server/store"
+	"github.com/pmakin/ddnet-map-server/internal/storage"
 )
 
 type Indexer struct {
 	targetDir string
-	storage   *store.HashStorage
+	storage   *storage.HashStorage
 }
 
-func New(directory string, storage *store.HashStorage) *Indexer {
+func New(directory string, storage *storage.HashStorage) *Indexer {
 	return &Indexer{
 		targetDir: directory,
 		storage:   storage,

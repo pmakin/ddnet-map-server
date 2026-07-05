@@ -4,14 +4,14 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/pmakin/ddnet-map-server/store"
+	"github.com/pmakin/ddnet-map-server/internal/storage"
 )
 
 type Server struct {
-	storage *store.HashStorage
+	storage *storage.HashStorage
 }
 
-func NewServer(storage *store.HashStorage) *Server {
+func NewServer(storage *storage.HashStorage) *Server {
 	return &Server{
 		storage: storage,
 	}
