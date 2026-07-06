@@ -4,7 +4,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"io/fs"
-	"log"
+	"log/slog"
 	"os"
 	"path/filepath"
 
@@ -24,7 +24,7 @@ func New(directory string, storage *storage.HashStorage) *Indexer {
 }
 
 func (indexer *Indexer) BuildIndex() error {
-	log.Printf("Building index of directory: %s", indexer.targetDir)
+	slog.Info("Building index of directory.", "path", indexer.targetDir)
 
 	err := filepath.WalkDir(indexer.targetDir, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -48,10 +48,10 @@ func (indexer *Indexer) BuildIndex() error {
 		hash := fmt.Sprintf("%x", sha256.Sum256(file))
 
 		indexer.storage.Set(name, hash, path)
-		//log.Printf("Indexed: %s (%s) -> %s", path, name, hash)
+		slog.Debug("Indexed entry.", "path", path, "name", name, "hash", hash)
 		return nil
 	})
-	log.Printf("Indexed %d maps", indexer.storage.Size())
+	slog.Info("Indexed all maps.", "count", indexer.storage.Size())
 
 	return err
 }

@@ -3,9 +3,10 @@ package main
 import (
 	"flag"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/pmakin/ddnet-map-server/internal/indexer"
 	"github.com/pmakin/ddnet-map-server/internal/server"
@@ -13,12 +14,18 @@ import (
 )
 
 type Config struct {
+	LogLevel   string
 	Port       string
 	TargetDir  string
 	UrlPattern string
 }
 
 func loadConfig() *Config {
+	defaultLogLevel := os.Getenv("MAP_SERVER_LOG_LEVEL")
+	if defaultLogLevel == "" {
+		defaultLogLevel = "Info"
+	}
+
 	defaultPort := os.Getenv("MAP_SERVER_PORT")
 	if defaultPort == "" {
 		defaultPort = "8080"
@@ -34,6 +41,7 @@ func loadConfig() *Config {
 		defaultPattern = "^/(?P<name>.*)_(?P<hash>[a-f0-9]{64}).map$"
 	}
 
+	logLevelFlag := flag.String("loglevel", defaultLogLevel, "Log level (debug, info, warn, error")
 	portFlag := flag.String("port", defaultPort, "Port to run the HTTP server on")
 	dirFlag := flag.String("dir", defaultDir, "Directory containing the map files")
 	patternFlag := flag.String("pattern", defaultPattern, "RegEx string describing url path")
@@ -41,33 +49,51 @@ func loadConfig() *Config {
 	flag.Parse()
 
 	return &Config{
+		LogLevel:   *logLevelFlag,
 		Port:       *portFlag,
 		TargetDir:  *dirFlag,
 		UrlPattern: *patternFlag,
 	}
 }
 
+func LevelFromString(l *slog.Level, s string) {
+	switch strings.ToUpper(strings.TrimSpace(s)) {
+	case "DEBUG":
+		*l = slog.LevelDebug
+	case "INFO":
+		*l = slog.LevelInfo
+	case "WARN":
+		*l = slog.LevelWarn
+	case "ERROR":
+		*l = slog.LevelError
+	default:
+		*l = slog.LevelInfo
+	}
+}
+
 func main() {
 	config := loadConfig()
+
+	logLevel := slog.LevelInfo
+	LevelFromString(&logLevel, config.LogLevel)
+	slog.SetLogLoggerLevel(logLevel)
 
 	index := storage.New()
 	indexBuilder := indexer.New(config.TargetDir, index)
 
-	//go func() {
 	if err := indexBuilder.BuildIndex(); err != nil {
-		log.Fatalf("Failed to build index: %s", err.Error())
+		slog.Error("Failed to build index.", "error", err.Error())
 		return
 	}
-	//}()
 
 	webServer := server.New(index, config.UrlPattern)
 	http.HandleFunc("/", webServer.HandleMapRequest)
 
-	log.Printf("Server starting on :%s...", config.Port)
+	slog.Info("Server starting...", "port", config.Port)
 
 	listenAddr := fmt.Sprintf("0.0.0.0:%s", config.Port)
 	if err := http.ListenAndServe(listenAddr, nil); err != nil {
-		log.Fatalf("Error opening HTTP server: %s", err.Error())
+		slog.Error("Error opening HTTP server.", "error", err.Error())
 		return
 	}
 }

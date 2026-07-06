@@ -1,7 +1,7 @@
 package server
 
 import (
-	"log"
+	"log/slog"
 	"net/http"
 	"regexp"
 
@@ -37,7 +37,7 @@ func (server *Server) HandleMapRequest(response http.ResponseWriter, request *ht
 	mapHash := params["hash"]
 	mapName := params["name"]
 
-	log.Printf("New map request: %s (%s)", mapName, mapHash)
+	slog.Debug("New map request", "name", mapName, "hash", mapHash)
 
 	var filePath string
 	var exists bool
