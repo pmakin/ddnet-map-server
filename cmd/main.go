@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/fsnotify/fsnotify"
 	"github.com/pmakin/ddnet-map-server/internal/indexer"
 	"github.com/pmakin/ddnet-map-server/internal/server"
 	"github.com/pmakin/ddnet-map-server/internal/storage"
@@ -84,6 +85,45 @@ func main() {
 	if err := indexBuilder.BuildIndex(); err != nil {
 		slog.Error("Failed to build index.", "error", err.Error())
 		return
+	}
+
+	watcher, err := fsnotify.NewWatcher()
+	if err != nil {
+		slog.Error("Failed to create filesystem watcher, index won't be rebuilt any further.", "error", err.Error())
+	} else {
+		defer watcher.Close()
+		go func() {
+			for {
+				select {
+				case event, ok := <-watcher.Events:
+					if !ok {
+						return
+					}
+					if event.Has(fsnotify.Write) || event.Has(fsnotify.Create) {
+						slog.Debug("New event.", "event", event.Op.String(), "file", event.Name)
+
+						err := indexBuilder.Append(event.Name)
+						if err != nil {
+							slog.Warn("Failed to rebuild index.", "error", err.Error())
+							continue
+						}
+					} else if event.Has(fsnotify.Remove) || event.Has(fsnotify.Rename) {
+						index.RemoveByPath(event.Name)
+					}
+				case err, ok := <-watcher.Errors:
+					if !ok {
+						return
+					}
+					slog.Error("Filesystem watcher failed.", "error", err.Error())
+				}
+			}
+		}()
+
+		err = watcher.Add(config.TargetDir)
+		if err != nil {
+			slog.Error("Failed to add watcher directory.", "error", err.Error())
+		}
+		slog.Info("Added filesystem watcher.", "path", config.TargetDir)
 	}
 
 	webServer := server.New(index, config.UrlPattern)
